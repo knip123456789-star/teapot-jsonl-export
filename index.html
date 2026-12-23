@@ -19,7 +19,9 @@ section>:last-child{margin-bottom:0}
 ol,ul{margin:0;padding-left:22px}
 li{margin-bottom:6px}
 .btn{display:inline-block;background:var(--pt);color:#fff;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:8px}
-button.btn{border:none;font:inherit;font-weight:700;cursor:pointer}
+summary{cursor:pointer;color:var(--sub);font-size:15px}
+details[open] summary{margin-bottom:10px}
+button.btn{font:inherit;font-weight:700;cursor:pointer}
 #msg:empty{display:none}
 textarea{width:100%;height:160px;margin-bottom:10px;font:12px/1.5 monospace}
 .btn.line{background:none;color:inherit;border:1px solid var(--line)}
@@ -41,16 +43,15 @@ code{background:var(--code);padding:2px 6px;border-radius:5px;font-size:.9em}
 
   <section>
     <h2>2. 스크립트 설치</h2>
-    <p><button class="btn" id="copy" type="button">코드 복사</button></p>
-    <p id="msg" role="status"></p>
-    <textarea id="code" readonly hidden aria-label="스크립트 코드"></textarea>
-    <ol>
-      <li>위 버튼을 눌러 코드를 복사합니다.</li>
-      <li>브라우저의 Tampermonkey 아이콘을 누르고 "새 스크립트 만들기"를 고릅니다.</li>
-      <li>편집창에 있던 내용을 모두 지우고(Ctrl+A) 붙여넣습니다(Ctrl+V).</li>
-      <li>Ctrl+S로 저장합니다.</li>
-    </ol>
-    <p>업데이트할 때는 기존 스크립트를 열고 새 코드로 덮어쓰면 됩니다.</p>
+    <p>버튼을 누르면 Tampermonkey 설치 창이 뜹니다. 거기서 "설치"를 누르면 끝입니다. 업데이트도 같은 방법으로 합니다.</p>
+    <p><a class="btn" href="./teapot-jsonl-export.user.js">자동 설치</a></p>
+    <details>
+      <summary>설치 창이 안 뜨면 직접 붙여넣기</summary>
+      <p><button class="btn line" id="copy" type="button">코드 복사</button></p>
+      <p id="msg" role="status"></p>
+      <textarea id="code" readonly hidden aria-label="스크립트 코드"></textarea>
+      <p>Tampermonkey 아이콘 → "새 스크립트 만들기"를 누르고, 편집창 내용을 모두 지운 뒤 붙여넣고 Ctrl+S로 저장하세요.</p>
+    </details>
   </section>
 
   <section>
@@ -85,7 +86,7 @@ const msg = document.getElementById("msg"), box = document.getElementById("code"
 document.getElementById("copy").onclick = async () => {
   let code;
   try {
-    const res = await fetch("./teapot-jsonl-export.js", { cache: "no-cache" });
+    const res = await fetch("./teapot-jsonl-export.user.js", { cache: "no-cache" });
     if (!res.ok) throw 0;
     code = await res.text();
   } catch (_) { msg.textContent = "코드를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."; return; }
