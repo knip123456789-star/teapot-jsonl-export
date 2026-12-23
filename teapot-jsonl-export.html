@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>티팟 JSONL 내보내기 설치</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--fg:#1b2430;--sub:#5b6776;--line:#dde3ec;--pt:#2563eb;--code:#eef2f8}
+@media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1b212b;--fg:#e8edf4;--sub:#a0acbb;--line:#303948;--pt:#3b76f0;--code:#28303d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:640px;margin:0 auto;padding:48px 20px 64px}
+h1{font-size:28px;line-height:1.35;margin:0 0 8px}
+h2{font-size:18px;margin:0 0 10px}
+p{margin:0 0 10px}
+.sub{color:var(--sub);margin-bottom:28px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:14px}
+section>:last-child{margin-bottom:0}
+ol,ul{margin:0;padding-left:22px}
+li{margin-bottom:6px}
+.btn{display:inline-block;background:var(--pt);color:#fff;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:8px}
+.btn.line{background:none;color:inherit;border:1px solid var(--line)}
+.btn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+code{background:var(--code);padding:2px 6px;border-radius:5px;font-size:.9em}
+.dl{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font-size:13px;vertical-align:middle}
+</style>
+</head>
+<body>
+<main>
+  <h1>티팟 JSONL 내보내기</h1>
+  <p class="sub">티팟 채팅방의 대화 전문을 실리태번 호환 JSONL 파일로 저장하는 스크립트입니다.</p>
+
+  <section>
+    <h2>1. Tampermonkey 설치</h2>
+    <p>이미 쓰고 있다면 건너뛰세요.</p>
+    <p><a class="btn line" href="https://www.tampermonkey.net/" target="_blank" rel="noopener">Tampermonkey 받기</a></p>
+  </section>
+
+  <section>
+    <h2>2. 스크립트 설치</h2>
+    <p>버튼을 누른 뒤 뜨는 창에서 "설치"를 누르세요.</p>
+    <p><a class="btn" href="./teapot-jsonl-export.user.js">스크립트 설치</a></p>
+  </section>
+
+  <section>
+    <h2>3. 사용하기</h2>
+    <ol>
+      <li>티팟을 새로고침하고 저장할 채팅방에 들어갑니다.</li>
+      <li>오른쪽 아래 <span class="dl" aria-label="내려받기">⬇</span> 버튼을 누릅니다.</li>
+      <li><code>캐릭터명_날짜_시각.jsonl</code> 파일이 저장됩니다.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>저장되는 내용</h2>
+    <ul>
+      <li>지금 선택된 답변만 저장됩니다. 리롤한 다른 답변과 삭제한 메시지는 빠집니다.</li>
+      <li>이미지는 저장되지 않습니다. 사진만 보낸 메시지는 <code>[사진]</code>으로 표시됩니다.</li>
+      <li>대화 내용은 티팟에서 불러와 내 기기에만 저장되고, 다른 곳으로 보내지 않습니다.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>버튼이 안 보일 때</h2>
+    <ul>
+      <li>주소창에 <code>chrome://extensions</code>를 입력하고 Tampermonkey의 "세부정보"에서 "사용자 스크립트 허용"을 켜세요. 이 항목이 없으면 개발자 모드를 켜세요.</li>
+      <li>켠 뒤 티팟을 새로고침하세요. 버튼은 채팅방 안에서만 보입니다.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
