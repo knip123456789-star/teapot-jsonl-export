@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         티팟 JSONL 내보내기
 // @namespace    teapot-jsonl-export
-// @version      1.1.0
+// @version      1.1.1
 // @description  티팟 채팅방의 대화 전문을 실리태번 호환 JSONL 파일로 저장합니다.
 // @match        https://teapotchat.com/*
 // @run-at       document-start
@@ -95,15 +95,24 @@
   const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : "");
   const joinText = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").join("\n") : typeof v === "string" ? v : "");
 
+  // 페르소나 이름: 방별 설정(states)의 user_profile이 우선, 없으면 채팅방 정보
+  function profileName(o, depth = 0) {
+    if (!o || typeof o !== "object" || depth > 5) return "";
+    const n = o.user_profile && o.user_profile.user_name;
+    if (typeof n === "string" && n.trim()) return n.trim();
+    for (const v of Object.values(o)) { const r = profileName(v, depth + 1); if (r) return r; }
+    return "";
+  }
+
   function selected(m) {
     if (m.selected_response) return m.selected_response;
     const l = Array.isArray(m.llm_response) ? m.llm_response : [];
     return l[m.response_idx ?? l.length - 1] || {};
   }
 
-  function convert(chat, messages, charOnly) {
+  function convert(chat, states, messages, charOnly) {
     const char = chat.oc_name || "캐릭터";
-    const user = chat.persona_user_name || "나";
+    const user = profileName(states) || profileName(chat) || chat.persona_user_name || "나";
     const createdMs = toMs(chat.time_created || chat.created_at);
     const line = (isUser, mes, ms) => ({ name: isUser ? user : char, is_user: isUser, is_system: false, send_date: iso(ms), mes, extra: {} });
 
@@ -130,7 +139,7 @@
     if (start.trim() && !dup) out.unshift(line(false, start, createdMs));
 
     const header = { user_name: user, character_name: char, create_date: iso(createdMs), chat_metadata: {} };
-    return { text: [header, ...out].map((o) => JSON.stringify(o)).join("\n") + "\n", count: out.length, empty, char };
+    return { text: [header, ...out].map((o) => JSON.stringify(o)).join("\n") + "\n", count: out.length, empty, char, user };
   }
 
   function save(text, name) {
@@ -204,12 +213,13 @@
     try {
       say("불러오는 중…");
       const c = await api(`/v1/chat/chats/${encodeURIComponent(chatId)}`);
+      const states = await api(`/v1/chat/chats/${encodeURIComponent(chatId)}/states`).catch(() => null);
       const msgs = await fetchMessages(chatId, (n) => say(`불러오는 중… (${n}턴)`));
-      const r = convert(c.chat || c, msgs, charOnly);
+      const r = convert(c.chat || c, states, msgs, charOnly);
       if (!r.count || (msgs.length && r.empty === msgs.length)) throw new Error("EMPTY");
       const d = new Date(), p = (n) => String(n).padStart(2, "0");
       save(r.text, `${safe(r.char)}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${charOnly ? "_답변만" : ""}.jsonl`);
-      say(`저장 완료: 메시지 ${r.count}개` + (r.empty ? ` (답변이 빈 턴 ${r.empty}개)` : ""), 6000);
+      say(`저장 완료: 메시지 ${r.count}개` + (r.empty ? ` (답변이 빈 턴 ${r.empty}개)` : "") + (r.user === "나" ? " · 페르소나 이름을 못 찾아 '나'로 저장했어요" : ""), 6000);
     } catch (e) {
       say(ERR[e.message] || `실패했어요 (${e.message}). 잠시 후 다시 시도해 주세요.`, 10000);
     } finally { running = btn.disabled = false; }
