@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>티팟 JSONL 내보내기 설치</title>
+<title>채팅 JSONL 내보내기 설치</title>
 <style>
 :root{--bg:#f6f8fb;--card:#fff;--fg:#1b2430;--sub:#5b6776;--line:#dde3ec;--pt:#2563eb;--code:#eef2f8}
 @media (prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1b212b;--fg:#e8edf4;--sub:#a0acbb;--line:#303948;--pt:#3b76f0;--code:#28303d}}
@@ -24,6 +24,7 @@ details[open] summary{margin-bottom:10px}
 button.btn{font:inherit;font-weight:700;cursor:pointer}
 #msg:empty{display:none}
 textarea{width:100%;height:160px;margin-bottom:10px;font:12px/1.5 monospace}
+.row{display:flex;flex-wrap:wrap;gap:8px}
 .btn.line{background:none;color:inherit;border:1px solid var(--line)}
 .btn:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
 code{background:var(--code);padding:2px 6px;border-radius:5px;font-size:.9em}
@@ -32,8 +33,8 @@ code{background:var(--code);padding:2px 6px;border-radius:5px;font-size:.9em}
 </head>
 <body>
 <main>
-  <h1>티팟 JSONL 내보내기</h1>
-  <p class="sub">티팟 채팅방의 대화 전문을 실리태번 호환 JSONL 파일로 저장하는 스크립트입니다.</p>
+  <h1>채팅 JSONL 내보내기</h1>
+  <p class="sub">티팟, 케이브덕, 엘린 채팅방의 대화 전문을 실리태번 호환 JSONL 파일로 저장하는 스크립트입니다.</p>
 
   <section>
     <h2>1. Tampermonkey 설치</h2>
@@ -43,11 +44,19 @@ code{background:var(--code);padding:2px 6px;border-radius:5px;font-size:.9em}
 
   <section>
     <h2>2. 스크립트 설치</h2>
-    <p>버튼을 누르면 Tampermonkey 설치 창이 뜹니다. 거기서 "설치"를 누르면 끝입니다. 업데이트도 같은 방법으로 합니다.</p>
-    <p><a class="btn" href="./teapot-jsonl-export.user.js">자동 설치</a></p>
+    <p>쓰는 사이트의 버튼을 누르면 Tampermonkey 설치 창이 뜹니다. 거기서 "설치"를 누르면 끝입니다. 업데이트도 같은 방법으로 합니다.</p>
+    <p class="row">
+      <a class="btn" href="./teapot-jsonl-export.user.js">티팟 설치</a>
+      <a class="btn" href="./caveduck-jsonl-export.user.js">케이브덕 설치</a>
+      <a class="btn" href="./elyn-jsonl-export.user.js">엘린 설치</a>
+    </p>
     <details>
       <summary>설치 창이 안 뜨면 직접 붙여넣기</summary>
-      <p><button class="btn line" id="copy" type="button">코드 복사</button></p>
+      <p class="row">
+        <button class="btn line" data-copy="teapot" type="button">티팟 코드 복사</button>
+        <button class="btn line" data-copy="caveduck" type="button">케이브덕 코드 복사</button>
+        <button class="btn line" data-copy="elyn" type="button">엘린 코드 복사</button>
+      </p>
       <p id="msg" role="status"></p>
       <textarea id="code" readonly hidden aria-label="스크립트 코드"></textarea>
       <p>Tampermonkey 아이콘 → "새 스크립트 만들기"를 누르고, 편집창 내용을 모두 지운 뒤 붙여넣고 Ctrl+S로 저장하세요.</p>
@@ -57,7 +66,7 @@ code{background:var(--code);padding:2px 6px;border-radius:5px;font-size:.9em}
   <section>
     <h2>3. 사용하기</h2>
     <ol>
-      <li>티팟을 새로고침하고 저장할 채팅방에 들어갑니다.</li>
+      <li>사이트를 새로고침하고 저장할 채팅방에 들어갑니다.</li>
       <li>오른쪽 아래 <span class="dl" aria-label="내려받기">⬇</span> 버튼을 누르고 "전체 대화"나 "캐릭터 답변만"을 고릅니다.</li>
       <li><code>캐릭터명_날짜_시각.jsonl</code> 파일이 저장됩니다. 답변만 고르면 이름 끝에 <code>_답변만</code>이 붙습니다.</li>
     </ol>
@@ -68,8 +77,8 @@ code{background:var(--code);padding:2px 6px;border-radius:5px;font-size:.9em}
     <ul>
       <li>"캐릭터 답변만"을 고르면 내가 쓴 메시지는 빼고 시작 메시지와 캐릭터 답변만 저장됩니다.</li>
       <li>지금 선택된 답변만 저장됩니다. 리롤한 다른 답변과 삭제한 메시지는 빠집니다.</li>
-      <li>이미지는 저장되지 않습니다. 사진만 보낸 메시지는 <code>[사진]</code>으로 표시됩니다.</li>
-      <li>대화 내용은 티팟에서 불러와 내 기기에만 저장되고, 다른 곳으로 보내지 않습니다.</li>
+      <li>이미지는 저장되지 않습니다. 티팟은 사진만 보낸 메시지를 <code>[사진]</code>으로 표시합니다.</li>
+      <li>대화 내용은 해당 사이트에서 불러와 내 기기에만 저장되고, 다른 곳으로 보내지 않습니다.</li>
     </ul>
   </section>
 
@@ -77,16 +86,17 @@ code{background:var(--code);padding:2px 6px;border-radius:5px;font-size:.9em}
     <h2>버튼이 안 보일 때</h2>
     <ul>
       <li>주소창에 <code>chrome://extensions</code>를 입력하고 Tampermonkey의 "세부정보"에서 "사용자 스크립트 허용"을 켜세요. 이 항목이 없으면 개발자 모드를 켜세요.</li>
-      <li>켠 뒤 티팟을 새로고침하세요. 버튼은 채팅방 안에서만 보입니다.</li>
+      <li>켠 뒤 사이트를 새로고침하세요. 버튼은 채팅방 안에서만 보입니다.</li>
     </ul>
   </section>
 </main>
 <script>
 const msg = document.getElementById("msg"), box = document.getElementById("code");
-document.getElementById("copy").onclick = async () => {
+for (const b of document.querySelectorAll("[data-copy]")) b.onclick = async () => {
+  box.hidden = true;
   let code;
   try {
-    const res = await fetch("./teapot-jsonl-export.user.js", { cache: "no-cache" });
+    const res = await fetch(`./${b.dataset.copy}-jsonl-export.user.js`, { cache: "no-cache" });
     if (!res.ok) throw 0;
     code = await res.text();
   } catch (_) { msg.textContent = "코드를 불러오지 못했어요. 잠시 후 다시 눌러 주세요."; return; }
