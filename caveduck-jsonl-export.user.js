@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         케이브덕 JSONL 내보내기
 // @namespace    caveduck-jsonl-export
-// @version      1.0.1
+// @version      1.0.2
 // @description  케이브덕 채팅방의 대화 전문을 실리태번 호환 JSONL 파일로 저장합니다.
 // @match        https://caveduck.io/*
 // @run-at       document-idle
@@ -72,7 +72,7 @@
     }
     const turns = [...byId.values()].reverse().map((c) => {
       const data = (c.content && c.content.data) || {};
-      return { user: data.greeting ? "" : pick(data.query), char: pick(data.answer), ms: toMs(c.created_at || (c.content && c.content.created_at)) };
+      return { user: data.greeting ? "" : pick(data.query), char: pick(data.answer), pending: "selected_chat_content_id" in c && !c.selected_chat_content_id && !data.greeting, ms: toMs(c.created_at || (c.content && c.content.created_at)) };
     });
     return { ...(await names(chatId, session)), createdMs: toMs(session.created_at), turns };
   }
@@ -91,7 +91,26 @@
   };
   const iso = (ms) => (Number.isFinite(ms) ? new Date(ms).toISOString() : "");
 
-  function convert({ char, user, createdMs, turns }, charOnly) {
+  // 사이트에 같은 턴이 따로따로 여러 번 기록된 경우 하나만 남김 (바로 이어진 턴끼리만 비교)
+  function dedupe(turns) {
+    const out = [];
+    for (const t of turns) {
+      const p = out[out.length - 1];
+      const u = t.user.trim(), c = t.char.trim();
+      if (p) {
+        const pu = p.user.trim(), pc = p.char.trim();
+        // 입력과 답변이 모두 같음 → 뒤엣것을 버림
+        if (u === pu && c === pc && (u || c)) continue;
+        // 같은 입력을 다시 보냈는데 앞엣것은 답변이 없거나 확정되지 않음 → 실패한 앞엣것을 버림
+        if (u && u === pu && c && (!pc || p.pending)) { out[out.length - 1] = t; continue; }
+      }
+      out.push(t);
+    }
+    return out;
+  }
+
+  function convert({ char, user, createdMs, turns: all }, charOnly) {
+    const turns = dedupe(all);
     const fill = (s) => s.replace(/\{\{user\}\}/gi, () => user).replace(/\{\{char\}\}/gi, () => char);
     const line = (isUser, mes, ms) => ({ name: isUser ? user : char, is_user: isUser, is_system: false, send_date: iso(ms), mes: fill(mes), extra: {} });
     const out = [];
@@ -102,7 +121,7 @@
       else empty++;
     }
     const header = { user_name: user, character_name: char, create_date: iso(createdMs), chat_metadata: {} };
-    return { text: [header, ...out].map((o) => JSON.stringify(o)).join("\n") + "\n", count: out.length, empty, char, user };
+    return { text: [header, ...out].map((o) => JSON.stringify(o)).join("\n") + "\n", count: out.length, empty, char, user, dup: all.length - turns.length, turns: turns.length };
   }
 
   function save(text, name) {
@@ -173,10 +192,10 @@
       say("불러오는 중…");
       const data = await load(chatId, (n) => say(`불러오는 중… (${n}턴)`));
       const r = convert(data, charOnly);
-      if (!r.count || r.empty === data.turns.length) throw new Error("EMPTY");
+      if (!r.count || r.empty === r.turns) throw new Error("EMPTY");
       const d = new Date(), p = (n) => String(n).padStart(2, "0");
       save(r.text, `${safe(r.char)}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${charOnly ? "_답변만" : ""}.jsonl`);
-      say(`저장 완료: 메시지 ${r.count}개` + (r.empty ? ` (답변이 빈 턴 ${r.empty}개)` : "") + (r.user === "나" ? " · 페르소나 이름을 못 찾아 '나'로 저장했어요" : ""), 6000);
+      say(`저장 완료: 메시지 ${r.count}개` + (r.empty ? ` (답변이 빈 턴 ${r.empty}개)` : "") + (r.dup ? ` · 중복 ${r.dup}턴 제외` : "") + (r.user === "나" ? " · 페르소나 이름을 못 찾아 '나'로 저장했어요" : ""), 6000);
     } catch (e) {
       say(ERR[e.message] || `실패했어요 (${e.message}). 잠시 후 다시 시도해 주세요.`, 10000);
     } finally { running = btn.disabled = false; }

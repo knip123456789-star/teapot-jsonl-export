@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         티팟 JSONL 내보내기
 // @namespace    teapot-jsonl-export
-// @version      1.1.1
+// @version      1.1.2
 // @description  티팟 채팅방의 대화 전문을 실리태번 호환 JSONL 파일로 저장합니다.
 // @match        https://teapotchat.com/*
 // @run-at       document-start
@@ -110,6 +110,24 @@
     return l[m.response_idx ?? l.length - 1] || {};
   }
 
+  // 사이트에 같은 턴이 따로따로 여러 번 기록된 경우 하나만 남김 (바로 이어진 턴끼리만 비교)
+  function dedupe(turns) {
+    const out = [];
+    for (const t of turns) {
+      const p = out[out.length - 1];
+      const u = t.user.trim(), c = t.char.trim();
+      if (p) {
+        const pu = p.user.trim(), pc = p.char.trim();
+        // 입력과 답변이 모두 같음 → 뒤엣것을 버림
+        if (u === pu && c === pc && (u || c)) continue;
+        // 같은 입력을 다시 보냈는데 앞엣것은 답변이 없거나 확정되지 않음 → 실패한 앞엣것을 버림
+        if (u && u === pu && c && (!pc || p.pending)) { out[out.length - 1] = t; continue; }
+      }
+      out.push(t);
+    }
+    return out;
+  }
+
   function convert(chat, states, messages, charOnly) {
     const char = chat.oc_name || "캐릭터";
     const user = profileName(states) || profileName(chat) || chat.persona_user_name || "나";
@@ -122,24 +140,27 @@
 
     const out = [];
     let empty = 0;
-    for (const { m, ms } of rows) {
+    const all = rows.map(({ m, ms }) => {
       const sr = selected(m);
       let u = typeof sr.user_chat === "string" ? sr.user_chat : typeof m.user_chat === "string" ? m.user_chat : "";
       if (!u.trim() && Array.isArray(m.user_images) && m.user_images.length) u = "[사진]";
-      const c = joinText(sr.response);
-      if (u.trim() && !charOnly) out.push(line(true, u, ms));
-      if (c.trim()) out.push(line(false, c, ms));
+      return { user: u, char: joinText(sr.response), ms };
+    });
+    const turns = dedupe(all);
+    for (const t of turns) {
+      if (t.user.trim() && !charOnly) out.push(line(true, t.user, t.ms));
+      if (t.char.trim()) out.push(line(false, t.char, t.ms));
       else empty++;
     }
 
     // 시작 메시지(첫 상황)는 메시지 목록이 아니라 채팅방 정보에 들어 있음
     let start = joinText(chat.start_setting && chat.start_setting.start_message);
     start = start.replace(/\{\{user\}\}/gi, () => user).replace(/\{\{char\}\}/gi, () => char);
-    const dup = out[0] && !out[0].is_user && out[0].mes.trim() === start.trim();
-    if (start.trim() && !dup) out.unshift(line(false, start, createdMs));
+    const sameStart = out[0] && !out[0].is_user && out[0].mes.trim() === start.trim();
+    if (start.trim() && !sameStart) out.unshift(line(false, start, createdMs));
 
     const header = { user_name: user, character_name: char, create_date: iso(createdMs), chat_metadata: {} };
-    return { text: [header, ...out].map((o) => JSON.stringify(o)).join("\n") + "\n", count: out.length, empty, char, user };
+    return { text: [header, ...out].map((o) => JSON.stringify(o)).join("\n") + "\n", count: out.length, empty, char, user, dup: all.length - turns.length, turns: turns.length };
   }
 
   function save(text, name) {
@@ -216,10 +237,10 @@
       const states = await api(`/v1/chat/chats/${encodeURIComponent(chatId)}/states`).catch(() => null);
       const msgs = await fetchMessages(chatId, (n) => say(`불러오는 중… (${n}턴)`));
       const r = convert(c.chat || c, states, msgs, charOnly);
-      if (!r.count || (msgs.length && r.empty === msgs.length)) throw new Error("EMPTY");
+      if (!r.count || (r.turns && r.empty === r.turns)) throw new Error("EMPTY");
       const d = new Date(), p = (n) => String(n).padStart(2, "0");
       save(r.text, `${safe(r.char)}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${charOnly ? "_답변만" : ""}.jsonl`);
-      say(`저장 완료: 메시지 ${r.count}개` + (r.empty ? ` (답변이 빈 턴 ${r.empty}개)` : "") + (r.user === "나" ? " · 페르소나 이름을 못 찾아 '나'로 저장했어요" : ""), 6000);
+      say(`저장 완료: 메시지 ${r.count}개` + (r.empty ? ` (답변이 빈 턴 ${r.empty}개)` : "") + (r.dup ? ` · 중복 ${r.dup}턴 제외` : "") + (r.user === "나" ? " · 페르소나 이름을 못 찾아 '나'로 저장했어요" : ""), 6000);
     } catch (e) {
       say(ERR[e.message] || `실패했어요 (${e.message}). 잠시 후 다시 시도해 주세요.`, 10000);
     } finally { running = btn.disabled = false; }
